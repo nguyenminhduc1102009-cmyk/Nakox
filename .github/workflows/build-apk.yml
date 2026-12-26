@@ -22,7 +22,11 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      # Tự tìm thư mục project, dù nằm ở gốc repo hay trong thư mục AITraLoi
+      - name: Giai nen
+        run: |
+          f=$(ls AITraLoi*.zip 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$f" ]; then unzip -oq "$f"; fi
+
       - name: Build
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -33,8 +37,11 @@ jobs:
           fi
           export KEYSTORE_FILE="$RUNNER_TEMP/aitraloi.p12"
           echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
-          dir=$(dirname "$(find . -name settings.gradle.kts | head -n 1)")
-          gradle -p "$dir" :app:assembleRelease --no-daemon --stacktrace
+          f=$(find . -name settings.gradle.kts | head -n 1)
+          if [ -z "$f" ]; then
+            echo "::error::Chưa có mã nguồn. Hãy tải AITraLoi_v181.zip lên repo"; exit 1
+          fi
+          gradle -p "$(dirname "$f")" :app:assembleRelease --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v7
         with:
